@@ -1,0 +1,30 @@
+# Optional 1-command database launcher if you don't have a local service running.
+# Start PostgreSQL:  docker compose up -d postgres
+# Start MySQL:       docker compose up -d mysql
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: twiggy_postgres
+    environment:
+      POSTGRES_DB: twiggy_genie
+      POSTGRES_USER: twiggy
+      POSTGRES_PASSWORD: twiggy_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - twiggy_pgdata:/var/lib/postgresql/data
+
+  mysql:
+    image: mysql:8.4
+    container_name: twiggy_mysql
+    environment:
+      MYSQL_DATABASE: twiggy_genie
+      MYSQL_ROOT_PASSWORD: twiggy_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - twiggy_mysqldata:/var/lib/mysql
+
+volumes:
+  twiggy_pgdata:
+  twiggy_mysqldata:

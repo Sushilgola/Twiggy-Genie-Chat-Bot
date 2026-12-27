@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+data/*.sqlite3
+data/store.json
+evals/results.json
+*.log
+.DS_Store

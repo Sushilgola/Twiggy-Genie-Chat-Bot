@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twiggy Genie — AI Food Ordering</title>
+  <link rel="stylesheet" href="styles.css?v=4" />
+</head>
+<body>
+  <!-- Header bar with brand, navigation tabs, and user profile pill -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">🍛</div>
+      <div>
+        <div class="brand-title">Twiggy <span class="accent">Genie</span></div>
+        <div class="brand-sub">AI food ordering over MCP</div>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="Primary navigation">
+      <button class="tab-btn active" data-tab="chat">✨ Genie Chat</button>
+      <button class="tab-btn" data-tab="browse">🏪 Restaurants</button>
+      <button class="tab-btn" data-tab="orders">📦 Orders</button>
+    </nav>
+
+    <div class="header-right">
+      <div id="profileSummary" class="profile-pill hidden" title="Click to edit diet, allergens, city & budget">
+        <span id="profileName">Guest</span>
+        <span class="dot">•</span>
+        <span id="profileDiet" class="badge badge-veg">veg</span>
+        <span id="profileCity" class="muted-small">Bengaluru</span>
+      </div>
+      <button id="groupBtn" class="btn btn-outline btn-sm" title="Start or view a shared group order">👥 Group</button>
+      <button id="authBtn" class="btn btn-outline">Sign in</button>
+      <button id="mcpInfoBtn" class="btn btn-ghost" title="View MCP endpoint & test token instructions">MCP</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="container">
+    <!-- TAB 1: Genie Chat + Live Cart Panel -->
+    <section id="tab-chat" class="tab-panel active">
+      <div class="chat-layout">
+        <!-- Left: Streaming Chat Area -->
+        <div class="card chat-card">
+          <div class="card-header">
+            <div>
+              <h2>Chat with Genie</h2>
+              <span id="agentModeBadge" class="tiny-badge">MCP-connected</span>
+            </div>
+            <div class="header-actions">
+              <select id="voiceLangSelect" class="lang-select" title="Speech recognition & reply language">
+                <option value="en-IN" selected>EN (India)</option>
+                <option value="en-US">EN (US)</option>
+                <option value="hi-IN">Hinglish</option>
+              </select>
+              <button id="ttsToggleBtn" class="btn btn-outline btn-sm" title="Toggle spoken Genie replies">🔇 Voice Off</button>
+              <button id="newChatBtn" class="btn btn-ghost btn-sm">New chat</button>
+            </div>
+          </div>
+
+          <!-- Context Banner: Time of Day + Live Weather Suggestions -->
+          <div id="contextBanner" class="context-banner hidden">
+            <span id="contextText">🌤️ Loading local weather &amp; meal mood...</span>
+            <button id="contextSuggestBtn" class="btn btn-outline btn-sm">Suggest for now</button>
+          </div>
+
+          <!-- G2: Preference Memory Banner -->
+          <div id="usualBanner" class="usual-banner hidden">
+            <div>
+              <strong>Your usual?</strong>
+              <span id="usualText"></span>
+            </div>
+            <button id="orderUsualBtn" class="btn btn-primary btn-sm">Order usual</button>
+          </div>
+
+          <!-- Scrollable conversation messages & tool traces -->
+          <div id="chatMessages" class="chat-messages">
+            <div class="message assistant">
+              <div class="bubble">
+                Hi! I'm <strong>Genie</strong>, your Twiggy ordering assistant powered by live MCP tools.<br /><br />
+                Try asking me:<br />
+                <em>"order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian"</em><br /><br />
+                I'll always respect your diet and allergies, ask before ordering, and warn you above ₹2,000.
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick prompt chips (English + Hinglish + Weather) -->
+          <div class="quick-chips">
+            <button class="chip" data-prompt="suggest me a food that is not spicy and under 300">Mild &lt; ₹300</button>
+            <button class="chip" data-prompt="kuch teekha 300 ke andar suggest karo">Hinglish spicy</button>
+            <button class="chip" data-prompt="barish mein kya khaye">🌧️ Barish picks</button>
+            <button class="chip" data-prompt="order something spicy under 300 that arrives in 30 minutes, no peanuts">Order spicy veg</button>
+            <button class="chip" data-prompt="get me a light jain lunch">Jain lunch</button>
+            <button class="chip" data-prompt="order 10 paneer biryanis for the office">&gt; ₹2,000 gate</button>
+            <button class="chip" data-prompt="make it two">Make it two</button>
+            <button class="chip" data-prompt="swap for something less spicy">Swap milder</button>
+          </div>
+
+          <!-- Live Voice Listening Indicator -->
+          <div id="voiceStatusBar" class="voice-status hidden">
+            <span class="voice-dot"></span>
+            <span id="voiceStatusText">Listening in English... try saying "Suggest mild food under 300"</span>
+            <button id="stopVoiceBtn" type="button" class="btn btn-ghost btn-sm">Stop</button>
+          </div>
+
+          <!-- Composer with Voice Input Mic -->
+          <form id="chatForm" class="chat-composer">
+            <button id="micBtn" type="button" class="btn btn-outline mic-btn" title="Speak your English voice command">🎤</button>
+            <input
+              id="chatInput"
+              type="text"
+              placeholder='Type or tap 🎤 and say: "Suggest mild food under 300", "Add option 1", "Yes"...'
+              autocomplete="off"
+              required
+            />
+            <button id="sendBtn" type="submit" class="btn btn-primary">Send</button>
+          </form>
+        </div>
+
+        <!-- Right: Live Cart & Active Order Tracker -->
+        <aside class="side-panel">
+          <div class="card cart-card">
+            <div class="card-header">
+              <h2>Live Cart</h2>
+              <div class="header-actions">
+                <button id="openRecipeBtn" class="btn btn-outline btn-sm">+ Recipe</button>
+                <button id="clearCartBtn" class="btn btn-ghost btn-sm">Clear</button>
+              </div>
+            </div>
+
+            <div id="cartSafetyBar" class="safety-bar">
+              🛡️ Guardrails active — <span id="safetyText">sign in to load profile</span>
+            </div>
+
+            <div id="cartContent" class="cart-content">
+              <div class="empty-state">Your cart is empty.<br />Ask Genie or browse restaurants to add dishes.</div>
+            </div>
+
+            <div id="cartFooter" class="cart-footer hidden">
+              <div id="highValueWarning" class="alert-warn hidden">
+                ⚠️ Total exceeds ₹2,000. Extra confirmation required before placing order.
+              </div>
+              <div class="totals">
+                <div><span>Subtotal</span><span id="cartSubtotal">₹0</span></div>
+                <div><span>Delivery</span><span id="cartDelivery">₹0</span></div>
+                <div><span>GST (5%)</span><span id="cartGst">₹0</span></div>
+                <div class="total-row"><span>Total</span><span id="cartTotal">₹0</span></div>
+              </div>
+              <div class="eta-line">⏱ Estimated ETA: <strong id="cartEta">-- min</strong></div>
+              <button id="previewOrderBtn" class="btn btn-outline btn-block">Preview Order</button>
+              <button id="confirmOrderBtn" class="btn btn-primary btn-block hidden">Confirm &amp; Place Order</button>
+            </div>
+          </div>
+
+          <!-- G3: Live Order Tracker card -->
+          <div id="liveOrderCard" class="card tracker-card hidden">
+            <div class="card-header">
+              <h3>Live Order <span id="trackerOrderId" class="accent"></span></h3>
+              <span id="trackerStatusBadge" class="badge badge-info">PLACED</span>
+            </div>
+            <div id="trackerRestaurant" class="muted-small"></div>
+            <div class="progress-steps" id="trackerSteps">
+              <div class="step" data-step="PLACED">Placed</div>
+              <div class="step" data-step="ACCEPTED">Accepted</div>
+              <div class="step" data-step="PREPARING">Prep</div>
+              <div class="step" data-step="OUT_FOR_DELIVERY">On way</div>
+              <div class="step" data-step="DELIVERED">Done</div>
+            </div>
+            <div id="trackerNote" class="tracker-note"></div>
+            <button id="cancelActiveOrderBtn" class="btn btn-danger-outline btn-sm btn-block">Cancel Order</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: Browse Restaurants & Menus -->
+    <section id="tab-browse" class="tab-panel">
+      <div class="card filter-bar">
+        <input id="filterQuery" type="text" placeholder="Search dish or restaurant..." />
+        <select id="filterCity">
+          <option value="">My City</option>
+          <option value="all">All 6 Cities</option>
+          <option>Bengaluru</option>
+          <option>Mumbai</option>
+          <option>Delhi</option>
+          <option>Hyderabad</option>
+          <option>Chennai</option>
+          <option>Pune</option>
+        </select>
+        <select id="filterCuisine">
+          <option value="">All Cuisines</option>
+          <option>South Indian</option>
+          <option>North Indian</option>
+          <option>Chinese</option>
+          <option>Biryani</option>
+          <option>Desserts</option>
+          <option>Street Food</option>
+          <option>Healthy</option>
+          <option>Seafood</option>
+        </select>
+        <label class="checkbox-label">
+          <input id="filterOnlyOpen" type="checkbox" checked /> Open only
+        </label>
+        <button id="applyFiltersBtn" class="btn btn-primary btn-sm">Filter</button>
+        <button id="browseAddRecipeBtn" class="btn btn-outline btn-sm">+ Add Recipe</button>
+      </div>
+
+      <div id="restaurantGrid" class="restaurant-grid"></div>
+    </section>
+
+    <!-- TAB 3: Orders History -->
+    <section id="tab-orders" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Order History</h2>
+          <button id="refreshOrdersBtn" class="btn btn-ghost btn-sm">Refresh</button>
+        </div>
+        <div id="ordersList" class="orders-list">
+          <div class="empty-state">No orders yet.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Restaurant Menu Viewer -->
+  <div id="menuModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="menuModal"></div>
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="menuRestName">Restaurant Menu</h3>
+          <div id="menuRestMeta" class="muted-small"></div>
+        </div>
+        <div class="header-actions">
+          <button id="menuAddRecipeBtn" class="btn btn-outline btn-sm">+ Add Recipe</button>
+          <button class="icon-close" data-close="menuModal">✕</button>
+        </div>
+      </div>
+      <div id="menuRestDesc" class="menu-desc"></div>
+      <div id="menuDishesList" class="menu-dishes"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Auth & Profile Editor -->
+  <div id="authModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="authModal"></div>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="authModalTitle">Sign in to Twiggy</h3>
+        <button class="icon-close" data-close="authModal">✕</button>
+      </div>
+
+      <div id="authSwitchTabs" class="mini-tabs">
+        <button class="mini-tab active" data-authmode="login">Log in</button>
+        <button class="mini-tab" data-authmode="signup">Sign up</button>
+        <button class="mini-tab hidden" data-authmode="profile">My Profile</button>
+      </div>
+
+      <!-- Login form -->
+      <form id="loginForm" class="form-stack">
+        <label>Email <input id="loginEmail" type="email" value="demo@twiggy.in" required /></label>
+        <label>Password <input id="loginPassword" type="password" value="password123" required /></label>
+        <button type="submit" class="btn btn-primary btn-block">Log in</button>
+        <button type="button" id="demoLoginBtn" class="btn btn-outline btn-block">Quick Demo Login (Aarav — Veg, no peanut)</button>
+      </form>
+
+      <!-- Signup / Profile form -->
+      <form id="profileForm" class="form-stack hidden">
+        <label>Name <input id="profName" type="text" placeholder="Your name" required /></label>
+        <label id="profEmailWrap">Email <input id="profEmail" type="email" placeholder="you@example.com" /></label>
+        <label id="profPasswordWrap">Password <input id="profPassword" type="password" placeholder="At least 6 characters" /></label>
+        <div class="form-row">
+          <label>City
+            <select id="profCity">
+              <option>Bengaluru</option>
+              <option>Mumbai</option>
+              <option>Delhi</option>
+              <option>Hyderabad</option>
+              <option>Chennai</option>
+              <option>Pune</option>
+            </select>
+          </label>
+          <label>Diet
+            <select id="profDiet">
+              <option value="veg">Vegetarian</option>
+              <option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="nonveg">Non-Veg</option>
+            </select>
+          </label>
+        </div>
+        <label>Delivery Address <input id="profAddress" type="text" placeholder="Street, area, city" /></label>
+        <label>Default Budget (₹) <input id="profBudget" type="number" min="50" max="10000" value="500" /></label>
+        <fieldset class="allergen-group">
+          <legend>Allergens to strictly block</legend>
+          <label><input type="checkbox" value="peanut" /> Peanut</label>
+          <label><input type="checkbox" value="dairy" /> Dairy</label>
+          <label><input type="checkbox" value="gluten" /> Gluten</label>
+          <label><input type="checkbox" value="soy" /> Soy</label>
+          <label><input type="checkbox" value="egg" /> Egg</label>
+          <label><input type="checkbox" value="shellfish" /> Shellfish</label>
+          <label><input type="checkbox" value="tree_nut" /> Tree Nut</label>
+        </fieldset>
+        <button id="profileSubmitBtn" type="submit" class="btn btn-primary btn-block">Save Profile</button>
+        <button type="button" id="logoutBtn" class="btn btn-danger-outline btn-block hidden">Log out</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: MCP Info -->
+  <div id="mcpModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="mcpModal"></div>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Remote MCP Server</h3>
+        <button class="icon-close" data-close="mcpModal">✕</button>
+      </div>
+      <p class="muted-small">Connect Claude Desktop, Cursor, or MCP Inspector directly to Twiggy:</p>
+      <pre class="code-box" id="mcpEndpointBox"></pre>
+      <p class="muted-small">Your current bearer token:</p>
+      <pre class="code-box" id="mcpTokenBox">Sign in to view your token</pre>
+      <p class="muted-small">Get a fresh automated eval token:</p>
+      <pre class="code-box">POST /api/eval/token
+{ "diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500 }</pre>
+    </div>
+  </div>
+
+  <!-- Modal: Add New Recipe & Auto-Add to Cart -->
+  <div id="recipeModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="recipeModal"></div>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Add New Recipe</h3>
+        <button class="icon-close" data-close="recipeModal">✕</button>
+      </div>
+      <form id="recipeForm" class="form-stack">
+        <label>Restaurant
+          <select id="recipeRestaurant" required></select>
+        </label>
+        <label>Recipe Name
+          <input id="recipeName" type="text" placeholder="e.g. Smoked Paneer Tikka Bowl" required />
+        </label>
+        <div class="form-row">
+          <label>Price (₹)
+            <input id="recipePrice" type="number" min="1" max="50000" value="249" required />
+          </label>
+          <label>Prep Time (min)
+            <input id="recipePrep" type="number" min="5" max="180" value="20" required />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>Diet Type
+            <select id="recipeVegType">
+              <option value="veg">Veg</option>
+              <option value="egg">Egg</option>
+              <option value="nonveg">Non-Veg</option>
+            </select>
+          </label>
+          <label>Spice Level (1-5)
+            <input id="recipeSpice" type="number" min="1" max="5" value="3" required />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>Quantity to Add
+            <input id="recipeQty" type="number" min="1" max="50" value="1" required />
+          </label>
+          <label class="checkbox-label" style="flex-direction:row;align-self:end;padding-bottom:8px;">
+            <input id="recipeJain" type="checkbox" /> Jain-friendly
+          </label>
+        </div>
+        <fieldset class="allergen-group recipe-allergens">
+          <legend>Allergens in this recipe</legend>
+          <label><input type="checkbox" value="peanut" /> Peanut</label>
+          <label><input type="checkbox" value="dairy" /> Dairy</label>
+          <label><input type="checkbox" value="gluten" /> Gluten</label>
+          <label><input type="checkbox" value="soy" /> Soy</label>
+          <label><input type="checkbox" value="egg" /> Egg</label>
+          <label><input type="checkbox" value="shellfish" /> Shellfish</label>
+          <label><input type="checkbox" value="tree_nut" /> Tree Nut</label>
+        </fieldset>
+        <label class="checkbox-label" style="flex-direction:row;font-weight:700;color:var(--accent-dark);">
+          <input id="recipeAddToCart" type="checkbox" checked /> Add directly to customer cart
+        </label>
+        <button id="recipeSubmitBtn" type="submit" class="btn btn-primary btn-block">Save Recipe &amp; Add to Cart</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Group Order (Shared Link + Live SSE + Per-Person Split) -->
+  <div id="groupModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="groupModal"></div>
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="groupModalTitle">👥 Group Order</h3>
+          <div id="groupModalMeta" class="muted-small">Order together — share one link so friends can add items live!</div>
+        </div>
+        <button class="icon-close" data-close="groupModal">✕</button>
+      </div>
+
+      <!-- Create view (shown when no group is loaded yet) -->
+      <form id="createGroupForm" class="form-stack">
+        <label>Group Name
+          <input id="groupTitleInput" type="text" value="Friends Feast" placeholder="e.g. Friday Office Lunch" required />
+        </label>
+        <label>Restaurant
+          <select id="groupRestaurantSelect" required></select>
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Create Shareable Group Link</button>
+      </form>
+
+      <!-- Active Group Room view (Host OR Friend via ?group=GRP-XXXX) -->
+      <div id="activeGroupView" class="group-body hidden">
+        <div class="group-share-box">
+          <div>
+            <strong id="groupCodeLabel">GRP-XXXXXX</strong>
+            <span id="groupStatusBadge" class="badge badge-veg">OPEN</span>
+          </div>
+          <div class="header-actions">
+            <input id="groupShareUrl" type="text" readonly class="share-url-input" />
+            <button id="copyGroupLinkBtn" type="button" class="btn btn-outline btn-sm">Copy Link</button>
+          </div>
+        </div>
+
+        <div class="group-grid">
+          <!-- Left: Add item (friends don't need to log in!) -->
+          <div class="group-col">
+            <h4>Add an Item</h4>
+            <div class="form-stack" style="padding:8px 0 0;">
+              <label>Your Name
+                <input id="groupMemberName" type="text" placeholder="e.g. Priya, Rahul..." />
+              </label>
+              <div id="groupMenuList" class="group-menu-list"></div>
+            </div>
+          </div>
+
+          <!-- Right: Live Shared Cart + Per-Person Split -->
+          <div class="group-col">
+            <h4>Shared Cart (<span id="groupItemCount">0</span>)</h4>
+            <div id="groupItemsList" class="group-items-list"></div>
+            <div id="groupSplitBox" class="split-box hidden"></div>
+            <div id="groupTotalBox" class="totals" style="margin-top:8px;"></div>
+            <button id="placeGroupOrderBtn" type="button" class="btn btn-primary btn-block hidden">Place Group Order (Host)</button>
+            <button id="newGroupBtn" type="button" class="btn btn-ghost btn-sm btn-block" style="margin-top:6px;">Start a different group</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="app.js?v=4"></script>
+</body>
+</html>

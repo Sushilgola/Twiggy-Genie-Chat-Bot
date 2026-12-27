@@ -1,0 +1,32 @@
+# Render Blueprint for 1-click deployment (FastAPI Web Service + PostgreSQL)
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: twiggy-db
+          property: connectionString
+      - key: HIGH_VALUE_THRESHOLD
+        value: "2000"
+      - key: ORDER_STEP_SECONDS
+        value: "8"
+      # Optional LLM mode (fill in on Render dashboard if you want Gemini/Groq/OpenRouter)
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+
+databases:
+  - name: twiggy-db
+    plan: free
+    databaseName: twiggy_genie
+    user: twiggy
