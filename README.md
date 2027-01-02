@@ -1,7 +1,7 @@
-# Twiggy Genie — AI Food Ordering over MCP (Django + MySQL / PostgreSQL)
+# Twiggy Genie — AI Food Ordering over MCP (FAST API + MySQL / PostgreSQL)
 
 A simple, well-commented full-stack implementation of:
-1. **Twiggy Commerce API (Django + DRF)** (`twiggy/`) — relational models for **PostgreSQL** or **MySQL**, seeded with **120 restaurants** and **3,000 dishes** across 6 Indian cities (keeping exact dataset IDs `R001`–`R120`, `D0001`–`D3000`).
+1. **Twiggy Commerce API (FAST API)** (`twiggy/`) — relational models for **PostgreSQL** or **MySQL**, seeded with **120 restaurants** and **3,000 dishes** across 6 Indian cities (keeping exact dataset IDs `R001`–`R120`, `D0001`–`D3000`).
 2. **Remote Twiggy MCP Server (`/mcp`)** (`twiggy/mcp_server.py`) — authenticated Streamable HTTP JSON-RPC 2.0 endpoint exposing all 8 required tools with typed Pydantic input/output schemas.
 3. **Genie Web Agent & App** (`twiggy/agent.py`, `public/`) — streaming SSE chat UI served directly by Django, with collapsible MCP tool-call traces, live cart panel, preference memory, and real-time SSE order tracking.
 
@@ -17,7 +17,7 @@ flowchart LR
   MCP --> Commerce["Commerce Logic (twiggy/commerce.py)"]
   UI -->|REST /api/*| Commerce
   Commerce --> Guard["Code Guardrails (twiggy/guardrails.py)"]
-  Commerce --> DB["Django ORM (MySQL / PostgreSQL)"]
+  Commerce --> DB["FAST API ORM (MySQL / PostgreSQL)"]
   Commerce --> Sim["Order Simulator + SSE (twiggy/simulator.py)"]
 ```
 
@@ -68,7 +68,7 @@ python manage.py runserver 8000
 
 Open **http://localhost:8000** in your browser.
 - **Demo account:** `demo@twiggy.in` / `password123` (Vegetarian, blocks `peanut`, seeded with 1 past delivered order for "Your usual?" preference memory).
-- **Django Admin:** http://localhost:8000/admin/
+- **FAST API Admin:** http://localhost:8000/admin/
 - **Zero-key ready:** Works immediately using Genie's built-in smart MCP agent over `/mcp`.
 - **Optional LLM mode:** Set `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` in `.env` (works with Gemini OpenAI endpoint, Groq, OpenRouter, or OpenAI).
 
@@ -144,7 +144,7 @@ Pass `Authorization: Bearer <token>` on all `/mcp` and `/api/*` requests.
 | Req | Feature | Status |
 | --- | --- | --- |
 | **M1** | Sign up, login, profile (address, city, diet: veg/jain/eggetarian/nonveg, allergens, budget), per-user isolation | Done |
-| **M2** | Django Commerce API with ETA (`prep_minutes` + Haversine travel), menus, carts, closed-restaurant block, order lifecycle simulator | Done |
+| **M2** | FAST API with ETA (`prep_minutes` + Haversine travel), menus, carts, closed-restaurant block, order lifecycle simulator | Done |
 | **M3** | Remote `/mcp` server (Streamable HTTP), all 8 tools with Pydantic typed schemas, single-use expiring `confirmation_id` gate | Done |
 | **M4** | Genie multi-turn agent ("make it two", "swap milder"), 1 clarifying question on ambiguous input, preview + wait for "yes" | Done |
 | **M5** | Code-level guardrails: allergens, diet, closed restaurants, ₹2,000 extra confirmation, prompt-injection sanitizer | Done |
@@ -162,7 +162,7 @@ python evals/test_mcp_contract.py   # Direct MCP contract & security guardrail t
 python evals/run_evals.py           # End-to-end eval across all 40 sample intents
 ```
 
-Latest verified run (`evals/results.json`, Django + built-in MCP agent):
+Latest verified run (`evals/results.json`, FAST API + built-in MCP agent):
 
 | Metric | Value |
 | --- | --- |
